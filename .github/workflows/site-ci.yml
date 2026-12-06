@@ -1,0 +1,38 @@
+name: Site CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  site-checks:
+    name: Site integrity & attribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check static site contracts
+        run: python3 scripts/check-site.py
+      - name: Check no assistant attribution is published
+        run: python3 .github/scripts/check-vendor-attribution.py .
+      - name: Check PR metadata and commit messages for assistant attribution
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '%s' "$PR_TITLE" | python3 .github/scripts/check-vendor-attribution.py --text "PR title"
+          printf '%s' "$PR_BODY" | python3 .github/scripts/check-vendor-attribution.py --text "PR body" --allow-empty
+          printf '%s' "$HEAD_REF" | python3 .github/scripts/check-vendor-attribution.py --text "branch name"
+          git log --format='%B' "${BASE_SHA}..${HEAD_SHA}" | python3 .github/scripts/check-vendor-attribution.py --text "commit messages"
