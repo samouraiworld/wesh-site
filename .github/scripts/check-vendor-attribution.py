@@ -55,10 +55,10 @@ unreadable.
 
 It also fails on the metadata containers themselves, whoever wrote them: a
 design asset has no reason to carry a text or provenance chunk, and checking
-only for today's vendor name would miss tomorrow's. Competitor product names
-are NOT flagged — naming a competing product in a comparison or a benchmark is
-legitimate research. What is forbidden is attribution of the assistant used to
-produce the work.
+only for one vendor name would miss others. The forbidden needles cover known
+assistant and vendor attribution markers across all tools used in this
+repository. What is forbidden is attribution of the assistant used to produce
+the work.
 
 Tracked files are only the surface `git ls-files` can see. At least five more
 published surfaces are invisible to it: commit messages, branch names,
@@ -92,6 +92,14 @@ VENDOR = tuple(
     for h in (
         "616e7468726f706963",  # the company
         "636c61756465",  # the assistant
+        "6f70656e6169",  # assistant vendor
+        "636f646578",  # coding assistant
+        "63686174677074",  # conversational assistant
+        "616e746967726176697479",  # IDE assistant
+        "646565706d696e64",  # research lab
+        "67656d696e69",  # model family
+        "6d69737472616c",  # assistant vendor
+        "646576737472616c",  # coding model
     )
 )
 
@@ -327,6 +335,16 @@ def load_allowlist():
     return keep
 
 
+# Yielded by png_chunks in place of a chunk when a PNG's chunk stream breaks
+# before a clean IEND. A bogus length can step the walk over a chunk it then
+# never yields, so a stream that cannot be walked to its end is reported.
+MALFORMED_PNG = b"!PNG"
+# Yielded by png_chunks for the bytes after IEND that a broken chunk leaves
+# unwalked. Not a real type, so it is read like a private chunk, never skipped
+# as image data.
+PNG_TRAILER = b"!END"
+
+
 def png_chunks(raw):
     """Yield (type, start, end) for each chunk of every PNG anywhere in RAW.
 
@@ -335,26 +353,75 @@ def png_chunks(raw):
     inside another PNG's chunk. Each is walked to its end over the whole buffer
     rather than over a slice a directory declared, so a directory entry cannot
     cut an image short. A chunk offset already walked is not walked again: two
-    walks that reach the same offset go the same way from there, so every
-    offset is visited once however the signatures overlap.
+    walks that reach the same offset go the same way from there, so a later
+    walk takes the earlier walk's outcome from that offset on.
+
+    A walk does not stop at IEND: bytes after it that still parse as chunks
+    are walked and yielded too, since a decoder ignores them and so would a
+    scan that stopped there. The walk ends cleanly at the end of the buffer or
+    at the first bytes after IEND that are not a chunk header.
+
+    A walk that yields any chunk and does not reach IEND cleanly yields
+    MALFORMED_PNG: a chunk type that is not four letters, a chunk running past
+    the end of the buffer, or a chunk whose CRC does not match. Past IEND the
+    same breaks end the walk cleanly, after yielding the broken chunk and,
+    for a wrong CRC, the rest of the buffer as PNG_TRAILER.
+
+    Not read: bytes after IEND that do not start with a chunk header (one junk
+    byte hides what follows), image data after IEND, and a bare deflate
+    stream anywhere but the start of a private chunk. A wrong CRC
+    means its length cannot be trusted, and a wrong length steps the walk over
+    chunks it never yields. "Could not look" is not "clean". A copy of the
+    signature in prose breaks on its first chunk type and yields nothing.
     """
-    walked = set()
+    walked = {}    # (chunk offset, IEND passed) -> index of the walk there
+    clean = []     # per walk: whether it reached IEND with every CRC valid
     at = raw.find(PNG_SIGNATURE)
     while at >= 0:
+        walk = len(clean)
+        clean.append(False)
         offset = at + len(PNG_SIGNATURE)
-        while offset + 8 <= len(raw) and offset not in walked:
-            walked.add(offset)
+        yielded = False
+        ended = False  # IEND passed with a valid CRC
+        while True:
+            # Two walks at one offset go the same way only if both are past
+            # IEND or both before it.
+            if (offset, ended) in walked:
+                outcome = clean[walked[offset, ended]]
+                break
+            # Past IEND, running out of bytes or of chunk headers is the clean
+            # end of the file; before it, either is a broken stream.
+            outcome = ended
+            if offset + 8 > len(raw):
+                break
+            walked[offset, ended] = walk
             length = int.from_bytes(raw[offset : offset + 4], "big")
             kind = raw[offset + 4 : offset + 8]
             # A chunk type is four ASCII letters. Anything else is not a PNG,
-            # or a walk that has left one: a copy of the signature in prose
-            # or in a binary, which is not worth reading as chunks.
+            # or a walk that has left one.
             if not kind.isalpha():
                 break
-            yield kind, offset + 8, min(offset + 8 + length, len(raw))
-            if kind == b"IEND":
+            end = offset + 8 + length
+            yield kind, offset + 8, min(end, len(raw))
+            yielded = True
+            # Past IEND a chunk that breaks has still been yielded, so it is
+            # read; trailing bytes that only look like a chunk are not a
+            # broken image.
+            outcome = ended
+            if end + 4 > len(raw):
                 break
-            offset += 12 + length
+            if zlib.crc32(raw[offset + 4 : end]) != int.from_bytes(raw[end : end + 4], "big"):
+                if ended:
+                    # Its length cannot be trusted, so what follows was not
+                    # walked: hand the rest of the buffer over to be read.
+                    yield PNG_TRAILER, offset + 8, len(raw)
+                break
+            if kind == b"IEND":
+                ended = True
+            offset = end + 4
+        clean[walk] = outcome
+        if yielded and not outcome:
+            yield MALFORMED_PNG, at, at
         at = raw.find(PNG_SIGNATURE, at + 1)
 
 
@@ -432,6 +499,28 @@ def inflate_starts(kind, view):
     return starts
 
 
+# A zlib header's first byte: deflate, with a window of 7 or fewer. Found with
+# one regex pass, so looking at every offset of a chunk stays cheap.
+ZLIB_FIRST = re.compile(rb"(?=[\x08\x18\x28\x38\x48\x58\x68\x78])")
+
+
+def buried_zlib(view, tried):
+    """Every offset in VIEW, outside TRIED, where a zlib header sits.
+
+    inflate_starts looks only where a chunk's layout puts a stream. A stream
+    can also sit anywhere else in a payload: a whole compressed text chunk
+    carried as the body of a private one, or a stream a few dozen bytes into
+    a chunk with no keyword. None of these is claimed, so one that does not
+    inflate is not a finding: random bytes give a valid header about once in
+    two thousand.
+    """
+    data = bytes(view)
+    for match in ZLIB_FIRST.finditer(data):
+        at = match.start()
+        if at not in tried and zlib_header(view, at):
+            yield at
+
+
 def replay(state, piece, room):
     """The output STATE gives from PIECE before the byte where it fails.
 
@@ -488,7 +577,7 @@ def stream(view, at, wbits, room):
     return bytes(blob), state.eof, spent
 
 
-def inflate(kind, view, limit=MAX_INFLATE):
+def inflate(kind, view, limit=MAX_INFLATE, tried=None):
     """Decompress a chunk payload: (bytes, state, spent, claimed).
 
     A name inside one of these is neither readable text nor base64, so it
@@ -502,8 +591,16 @@ def inflate(kind, view, limit=MAX_INFLATE):
     no output at all, the bytes are None, and CLAIMED says whether a header
     promised some. `spent` counts every byte read and inflated, from abandoned
     streams too, so that a caller can hold every chunk in a file to one budget.
+    TRIED, when given, receives the zlib start whose output is returned. Only
+    that one counts as read: the first whole stream ends the search, and a
+    partial stream that loses to a longer one is never examined.
     """
     spent, longest, claimed = 0, b"", kind in MUST_INFLATE
+    best = None
+
+    def returning(start, bits):
+        if tried is not None and bits > 0:
+            tried.add(start)
     for at, wbits, claims in inflate_starts(kind, view):
         claimed = claimed or claims
         tries = [(at, wbits)]
@@ -513,12 +610,18 @@ def inflate(kind, view, limit=MAX_INFLATE):
             blob, whole, cost = stream(view, start, bits, limit - spent)
             spent += cost
             if spent > limit:
+                if len(blob) >= len(longest):
+                    returning(start, bits)
+                elif best:
+                    returning(*best)
                 return max(blob, longest, key=len), "over", spent, claimed
             if whole:
+                returning(start, bits)
                 return blob, "whole", spent, claimed
             if len(blob) > len(longest):
-                longest = blob
+                longest, best = blob, (start, bits)
     if longest:
+        returning(*best)
         return longest, "partial", spent, claimed
     return None, None, spent, claimed
 
@@ -720,6 +823,9 @@ def findings_in(raw):
 
         view = memoryview(payload)
         for kind, start, end in png_chunks(payload):
+            if kind == MALFORMED_PNG:
+                note("malformed PNG chunk stream" + suffix)
+                continue
             chunk(kind, view[start:end], suffix, via, opened)
 
         for label, start in compressed_files(payload):
@@ -751,23 +857,99 @@ def findings_in(raw):
             # also refuse clean private bytes resembling a deflate candidate.
             if kind in MUST_INFLATE or inflate_starts(kind, body):
                 note("nested too deep to open" + suffix)
+            buried_streams(body, set(), suffix, via, opened)
             return
         if budget[0] <= 0:
             note("inflate budget exceeded")
             return
         limit = min(MAX_INFLATE, budget[0])
-        blob, state, spent, claimed = inflate(kind, body, limit)
+        tried = set()
+        blob, state, spent, claimed = inflate(kind, body, limit, tried)
         budget[0] -= spent
         if blob is None:
             if claimed:
                 note("compressed chunk does not inflate" + suffix)
+        else:
+            if state == "over":
+                if limit < MAX_INFLATE:
+                    note("inflate budget exceeded")
+                else:
+                    note("compressed chunk too large to inflate" + suffix)
+            examine(blob, ("compressed chunk", *via))
+        buried_streams(body, tried, suffix, via, opened)
+
+    def buried_streams(body, tried, suffix, via, opened):
+        # Every stream the chunk's layout does not account for. A header is
+        # too common in random bytes to refuse each one left shut, so at the
+        # depth bound each is still inflated and read for names, without
+        # opening anything inside it.
+        # Looking at every offset is charged too, a byte per byte of body: a
+        # file with many overlapping chunk spans would otherwise rescan the
+        # same bytes once per span, uncharged.
+        if budget[0] < len(body):
+            note("inflate budget exceeded")
             return
-        if state == "over":
-            if limit < MAX_INFLATE:
+        budget[0] -= len(body)
+        for at in buried_zlib(body, tried):
+            if budget[0] <= 0:
                 note("inflate budget exceeded")
+                return
+            limit = min(MAX_INFLATE, budget[0])
+            buried, _, spent = stream(body, at, zlib.MAX_WBITS, limit)
+            budget[0] -= spent
+            if spent > limit:
+                note("inflate budget exceeded" if limit < MAX_INFLATE
+                     else "compressed chunk too large to inflate" + suffix)
+            if buried and opened:
+                examine(buried, ("compressed chunk", *via))
+            elif buried:
+                read_shut(buried, f" (compressed chunk in {' in '.join(via)})")
+
+    def buried_inflates(body):
+        # Whether any stream buried in BODY gives output, charged like a scan.
+        if budget[0] < len(body):
+            note("inflate budget exceeded")
+            return False
+        budget[0] -= len(body)
+        for at in buried_zlib(body, set()):
+            if budget[0] <= 0:
+                note("inflate budget exceeded")
+                return False
+            blob, _, spent = stream(body, at, zlib.MAX_WBITS, min(MAX_INFLATE, budget[0]))
+            budget[0] -= spent
+            if blob:
+                return True
+        return False
+
+    def read_shut(payload, suffix):
+        # Past the depth bound: read PAYLOAD for names as it stands, and
+        # report anything in it that would have to be opened to be read, as
+        # examine does at the bound. Nothing is opened, so this cannot recurse.
+        texts = [payload]
+        if b"\0" in payload:
+            texts += list(utf16_texts(payload))
+        nested = False
+        for text in texts:
+            scan(text, suffix)
+            nested = nested or any(True for _ in b64_runs(text)) or any(
+                True for _ in compressed_files(text))
+        view = memoryview(payload)
+        for kind, start, end in png_chunks(payload):
+            # The same per-chunk findings chunk() reports, on every chunk.
+            if kind == MALFORMED_PNG:
+                note("malformed PNG chunk stream" + suffix)
+                continue
+            if kind in FORBIDDEN_CHUNKS:
+                note(kind.decode() + " chunk" + suffix)
+            if nested or kind in IMAGE_DATA:
+                continue
+            body = view[start:end]
+            if kind in MUST_INFLATE or inflate_starts(kind, body):
+                nested = True
             else:
-                note("compressed chunk too large to inflate" + suffix)
-        examine(blob, ("compressed chunk", *via))
+                nested = buried_inflates(body)
+        if nested:
+            note("nested too deep to open" + suffix)
 
     examine(raw, ())
 
