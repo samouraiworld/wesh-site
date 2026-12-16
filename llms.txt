@@ -1,0 +1,42 @@
+# Wesh
+
+> Application gratuite et open-source de communication de secours par réseau maillé Bluetooth, éditée par Samouraï Coop (Paris, France). Fonctionne hors ligne par Bluetooth à proximité quand le réseau mobile ou Internet est coupé, avec un mode Internet optionnel pour joindre des contacts vérifiés hors de portée radio.
+
+> Free, open-source emergency Bluetooth mesh messaging app published by Samouraï Coop (Paris, France). Works offline over Bluetooth mesh when mobile networks or the Internet are unavailable, with an optional Internet mode for verified contacts out of radio range.
+
+## Disponibilité / Availability
+
+- **Android (Google Play):** https://play.google.com/store/apps/details?id=org.samouraiworld.wesh.android (éditeur : Samouraï Coop, paquet `org.samouraiworld.wesh.android`, Android 8.0+).
+- **iPhone (iOS):** en cours de validation par Apple / under review by Apple (iOS 16+). Le lien App Store sera publié sur https://wesh.samourai.app/ dès disponibilité.
+- **Public visé / Intended audience:** 18 ans et plus / ages 18 and over.
+
+## Pages en français (principales)
+
+- [Accueil](https://wesh.samourai.app/): présentation, fonctionnement Bluetooth maillé et téléchargement
+- [Politique de confidentialité](https://wesh.samourai.app/confidentialite): données traitées, conservation, droits RGPD, fonctionnement Tor
+- [Conditions d'utilisation](https://wesh.samourai.app/conditions): règles d'usage et limites de service
+- [Support](https://wesh.samourai.app/support): aide, questions fréquentes et demandes liées aux données
+- [Protection des mineurs](https://wesh.samourai.app/protection-mineurs): standards de sécurité et signalement
+- [Transparence](https://wesh.samourai.app/transparence): financements, hébergement et gouvernance
+- [Sécurité](https://wesh.samourai.app/securite): périmètre technique, limites connues et signalement de vulnérabilités
+- [Dons](https://wesh.samourai.app/dons): soutien volontaire via Tipeee
+- [Mentions légales](https://wesh.samourai.app/mentions-legales): éditeur SAMOURAI COOP et hébergeur
+
+## English pages
+
+- [Home](https://wesh.samourai.app/en/): overview, Bluetooth mesh operation, and download links
+- [Privacy policy](https://wesh.samourai.app/en/privacy): data handling, retention, GDPR rights, and Tor notes
+- [Terms of use](https://wesh.samourai.app/en/terms): terms and service limits
+- [Support](https://wesh.samourai.app/en/support): help, FAQ, and data requests
+- [Child safety](https://wesh.samourai.app/en/child-safety): child safety standards and reporting
+- [Transparency](https://wesh.samourai.app/en/transparency): funding, hosting, and governance
+- [Security](https://wesh.samourai.app/en/security): security scope, known limits, and vulnerability reporting
+- [Donate](https://wesh.samourai.app/en/donate): voluntary support via Tipeee
+- [Legal notice](https://wesh.samourai.app/en/legal): publisher SAMOURAI COOP and host details
+
+## Code source & contact
+
+- Code iOS (Unlicense): https://github.com/samouraiworld/wesh-bitchat-ios
+- Code Android (GNU GPL v3): https://github.com/samouraiworld/wesh-bitchat-android
+- Code du site (MIT): https://github.com/samouraiworld/wesh-site
+- Sécurité (RFC 9116): https://wesh.samourai.app/.well-known/security.txt (`security@samourai.coop`)

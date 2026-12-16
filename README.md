@@ -27,7 +27,8 @@ Other files:
 - `.well-known/security.txt`: RFC 9116 file. Renew `Expires` before it passes (at most one year ahead).
 - `CNAME`: `wesh.samourai.app`.
 - `.nojekyll`: disables Jekyll so `.well-known/` is published and files are served as is.
-- `robots.txt`, `favicon.svg`.
+- `robots.txt`, `sitemap.xml`, `llms.txt`, `favicon.svg`.
+- `LICENSE` (MIT, for the static website repository; distinct from the iOS Unlicense and Android GNU GPL v3 repositories) and `SECURITY.md`.
 
 GitHub Pages serves `confidentialite.html` at `/confidentialite`, so the extensionless URLs in the store listings work. Internal links use relative `.html` paths so the site also works when opened from disk.
 
