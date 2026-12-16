@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://wesh.samourai.app/</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/en/</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/confidentialite</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/confidentialite"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/confidentialite"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/en/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/confidentialite"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/confidentialite"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/conditions</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/conditions"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/conditions"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/en/terms</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/conditions"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/conditions"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/support</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/support"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/support"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/support"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/en/support</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/support"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/support"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/support"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/protection-mineurs</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/protection-mineurs"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/child-safety"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/protection-mineurs"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/en/child-safety</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/protection-mineurs"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/child-safety"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/protection-mineurs"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/transparence</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/transparence"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/transparency"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/transparence"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/en/transparency</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/transparence"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/transparency"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/transparence"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/dons</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/dons"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/donate"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/dons"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/en/donate</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/dons"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/donate"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/dons"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/securite</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/securite"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/security"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/securite"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/en/security</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/securite"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/security"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/securite"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/mentions-legales</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/mentions-legales"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/legal"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/mentions-legales"/>
+  </url>
+  <url>
+    <loc>https://wesh.samourai.app/en/legal</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://wesh.samourai.app/mentions-legales"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wesh.samourai.app/en/legal"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wesh.samourai.app/mentions-legales"/>
+  </url>
+</urlset>

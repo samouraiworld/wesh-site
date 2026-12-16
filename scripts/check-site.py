@@ -6,6 +6,7 @@ from __future__ import annotations
 import pathlib
 import re
 import sys
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 
@@ -207,14 +208,100 @@ def main() -> int:
     errors: list[str] = []
 
     robots = ROOT / "robots.txt"
-    if not robots.is_file() or "Disallow: /review/" not in robots.read_text(encoding="utf-8"):
+    robots_text = robots.read_text(encoding="utf-8") if robots.is_file() else ""
+    if not robots.is_file() or "Disallow: /review/" not in robots_text:
         errors.append("robots.txt must exist and include 'Disallow: /review/'")
+    if site_host_hint := load_site_host():
+        expected_sitemap = f"Sitemap: https://{site_host_hint}/sitemap.xml"
+        if expected_sitemap not in robots_text:
+            errors.append(f"robots.txt must include '{expected_sitemap}'")
 
     sectxt = ROOT / ".well-known" / "security.txt"
     if not sectxt.is_file() or "mailto:security@samourai.coop" not in sectxt.read_text(encoding="utf-8"):
         errors.append(".well-known/security.txt must include 'mailto:security@samourai.coop'")
 
+    license_file = ROOT / "LICENSE"
+    if not license_file.is_file() or not license_file.read_text(encoding="utf-8").strip():
+        errors.append("LICENSE must exist and be non-empty")
+
+    security_md = ROOT / "SECURITY.md"
+    if not security_md.is_file() or "security@samourai.coop" not in security_md.read_text(encoding="utf-8"):
+        errors.append("SECURITY.md must exist and reference 'security@samourai.coop'")
+
+    llms_txt = ROOT / "llms.txt"
+    if not llms_txt.is_file():
+        errors.append("llms.txt must exist")
+    else:
+        llms_text = llms_txt.read_text(encoding="utf-8")
+        if not llms_text.strip():
+            errors.append("llms.txt must be non-empty")
+        for forbidden_pat in (r"\banonymes?\b", r"\bintraçables?\b", r"\bsécuris[ée]e?s?\b", r"\banonymous\b", r"\buntraceable\b"):
+            if re.search(forbidden_pat, llms_text, flags=re.IGNORECASE):
+                errors.append(f"llms.txt matches forbidden overclaim pattern: {forbidden_pat!r}")
+
     site_host = load_site_host()
+    sitemap_file = ROOT / "sitemap.xml"
+    if not sitemap_file.is_file():
+        errors.append("sitemap.xml must exist")
+    else:
+        try:
+            tree = ET.parse(sitemap_file)
+            root_el = tree.getroot()
+        except ET.ParseError as exc:
+            errors.append(f"sitemap.xml invalid XML: {exc}")
+            root_el = None
+        if root_el is not None:
+            ns = {
+                "sm": "http://www.sitemaps.org/schemas/sitemap/0.9",
+                "xhtml": "http://www.w3.org/1999/xhtml",
+            }
+            locs: set[pathlib.Path] = set()
+            url_nodes = root_el.findall("sm:url", ns)
+            if not url_nodes:
+                errors.append("sitemap.xml must declare at least one <url>")
+            for url_el in url_nodes:
+                loc_el = url_el.find("sm:loc", ns)
+                if loc_el is None or not (loc_el.text and loc_el.text.strip()):
+                    errors.append("sitemap.xml <url> missing <loc>")
+                    continue
+                candidates = [loc_el.text.strip()]
+                for alt in url_el.findall("xhtml:link", ns):
+                    href = alt.attrib.get("href", "").strip()
+                    if href:
+                        candidates.append(href)
+                for idx, raw_url in enumerate(candidates):
+                    parsed_u = urlsplit(raw_url)
+                    if parsed_u.scheme != "https" or (site_host and parsed_u.hostname != site_host):
+                        errors.append(f"sitemap.xml URL must target https://{site_host}: {raw_url!r}")
+                        continue
+                    if "/review/" in parsed_u.path or parsed_u.path.rstrip("/") == "/review":
+                        errors.append(f"sitemap.xml must not expose /review/: {raw_url!r}")
+                        continue
+                    target_pair = resolve_local_target(sitemap_file, raw_url, site_host=site_host)
+                    if target_pair is None:
+                        errors.append(f"sitemap.xml URL failed to resolve: {raw_url!r}")
+                        continue
+                    resolved, is_dir_link = target_pair
+                    if is_dir_link:
+                        target_html = resolved / "index.html"
+                    elif resolved.is_file():
+                        target_html = resolved
+                    else:
+                        target_html = resolved.with_suffix(".html")
+                    if not target_html.is_file():
+                        errors.append(f"sitemap.xml URL target missing: {raw_url!r} -> {target_html}")
+                        continue
+                    if idx == 0:
+                        locs.add(target_html.resolve())
+            expected_pages = {
+                p.resolve()
+                for p in ROOT.rglob("*.html")
+                if not ({"worktrees", "review"} & set(p.relative_to(ROOT).parts))
+                and p.relative_to(ROOT).as_posix() not in {"404.html", "privacy.html", "terms.html"}
+            }
+            missing_in_sitemap = sorted(p.relative_to(ROOT).as_posix() for p in (expected_pages - locs))
+            if missing_in_sitemap:
+                errors.append(f"sitemap.xml missing HTML pages: {missing_in_sitemap}")
     html_files = sorted(ROOT.rglob("*.html"))
     if not html_files:
         errors.append("no HTML files found")
@@ -226,6 +313,10 @@ def main() -> int:
             continue
         verified_count += 1
         html_text = page.read_text(encoding="utf-8")
+        starts = html_text.count("<!-- INTERNET:START -->")
+        ends = html_text.count("<!-- INTERNET:END -->")
+        if starts != ends:
+            errors.append(f"{rel}: mismatched INTERNET markers (START={starts}, END={ends})")
         if re.search(r"<\s*script\b", html_text, flags=re.IGNORECASE):
             errors.append(f"{rel}: <script> tag forbidden on static site")
         parser = PageValidator()
